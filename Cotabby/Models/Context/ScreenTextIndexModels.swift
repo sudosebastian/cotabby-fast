@@ -10,7 +10,7 @@ import Foundation
 /// suggestion path only reads whatever is already warm — it never waits on embedding work.
 
 /// One OCR line from an ambient display capture, with enough metadata for ranking.
-struct ScreenTextIndexLine: Equatable, Sendable {
+nonisolated struct ScreenTextIndexLine: Equatable, Sendable {
     let text: String
     let displayID: CGDirectDisplayID
     let confidence: Float
@@ -38,7 +38,7 @@ struct ScreenTextIndexLine: Equatable, Sendable {
 }
 
 /// Immutable snapshot of the current ambient index.
-struct ScreenTextIndexSnapshot: Equatable, Sendable {
+nonisolated struct ScreenTextIndexSnapshot: Equatable, Sendable {
     let lines: [ScreenTextIndexLine]
     let updatedAt: Date?
 

@@ -983,7 +983,7 @@ final class InputEventTapRunLoop: @unchecked Sendable {
 
 /// Lock-protected arm + binding snapshot shared between MainActor (writer) and the consuming-tap
 /// thread (reader). Keeps the fast path free of MainActor hops for ordinary typing.
-final class ConsumingTapGate: @unchecked Sendable {
+nonisolated final class ConsumingTapGate: @unchecked Sendable {
     struct Snapshot: Equatable, Sendable {
         var suggestionInterceptionActive = false
         var captureInterceptionActive = false
@@ -1013,7 +1013,7 @@ final class ConsumingTapGate: @unchecked Sendable {
 
 /// Pure matching rules for the consuming-tap fast path. Extracted so unit tests can lock the
 /// "typing never waits on MainActor" invariant without installing real CGEvent taps.
-enum ConsumingTapFastPath {
+nonisolated enum ConsumingTapFastPath {
     /// True when the accept tap must consult MainActor (accept key, or any key during emoji capture).
     static func shouldInvokeMainActorForAccept(
         gate: ConsumingTapGate.Snapshot,

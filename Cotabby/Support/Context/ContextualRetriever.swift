@@ -272,7 +272,6 @@ enum ContextualRetriever {
     /// (including a leading space when the match ended on a word boundary inside the phrase).
     private static func continuationRemainder(prefix: String, phrase: String) -> String? {
         let prefixLower = prefix.lowercased()
-        let phraseLower = phrase.lowercased()
 
         // Try matching the longest phrase-prefix that is a suffix of the caret prefix.
         let phraseWords = phrase.split(separator: " ").map(String.init)

@@ -11,7 +11,7 @@ import Logging
 /// it is bounded semantic extraction for autocomplete context. This pass favors useful text
 /// recovery over minimum latency because the output is captured once per focused field.
 
-struct ExtractedScreenText: Sendable {
+nonisolated struct ExtractedScreenText: Sendable {
     let text: String
     let lineCount: Int
     /// Per-line OCR text paired with Vision's recognition confidence, in reading order. Carries the
@@ -35,7 +35,7 @@ protocol ScreenTextExtracting {
     func extractText(from image: CGImage) async throws -> ExtractedScreenText
 }
 
-enum ScreenTextExtractionError: LocalizedError {
+nonisolated enum ScreenTextExtractionError: LocalizedError {
     case noRecognizedText
     case ocrFailed(String)
 
@@ -54,7 +54,7 @@ enum ScreenTextExtractionError: LocalizedError {
 /// Vision can report a request failure through `VNRecognizeTextRequest`'s completion handler and
 /// then rethrow that same failure from `VNImageRequestHandler.perform(_:)`. Swift checked
 /// continuations must resume exactly once, so both paths share this short-lived gate.
-private final class OCRContinuationResumer {
+nonisolated private final class OCRContinuationResumer: @unchecked Sendable {
     private let lock = NSLock()
     private var hasResumed = false
 
@@ -75,12 +75,12 @@ private final class OCRContinuationResumer {
 ///
 /// `.accurate` is the field-crop default (once per focus). `.fast` is for ambient multi-display
 /// indexing where latency dominates and imperfect text is still useful for retrieval.
-enum ScreenTextRecognitionLevel: Sendable {
+nonisolated enum ScreenTextRecognitionLevel: Sendable {
     case accurate
     case fast
 }
 
-struct ScreenTextExtractor: ScreenTextExtracting, Sendable {
+nonisolated struct ScreenTextExtractor: ScreenTextExtracting, Sendable {
     /// Vision cannot produce useful text from near-zero-sized request images. Treating those as
     /// empty OCR keeps degenerate screenshots on the same unavailable-context path as blank windows.
     private static let minimumOCRImageDimension = 4

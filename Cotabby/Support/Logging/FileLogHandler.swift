@@ -3,7 +3,7 @@ import Logging
 
 /// File overview:
 /// A swift-log `LogHandler` that appends one JSON record per line to a file under
-/// `~/Library/Logs/Cotabby/`. This is the on-disk sink an AI debugging agent can read
+/// `~/Library/Logs/<product-name>/`. This is the on-disk sink an AI debugging agent can read
 /// directly without copy-pasting from Console.app.
 ///
 /// The handler is only installed when `-cotabby-debug` is passed at launch (see

@@ -8,8 +8,8 @@ import Logging
 /// can carry several KB of prompt text, and inlining that into every other log line would drown
 /// the orchestration signal an AI debugger actually wants to follow.
 ///
-/// One record per generation, written to `~/Library/Logs/Cotabby/llm-io.jsonl`. Records share a
-/// `request_id` with the main log so a debugger can join across files.
+/// One record per generation, written to `~/Library/Logs/<product-name>/llm-io.jsonl`. Records
+/// share a `request_id` with the main log so a debugger can join across files.
 ///
 /// Like `FileLogHandler`, this handler is only installed when `-cotabby-debug` is set, so a release
 /// build never touches the user's disk with prompt or completion text.

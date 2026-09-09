@@ -31,13 +31,16 @@ final class AmbientScreenIndexer: ObservableObject {
     private var pendingRefresh = false
 
     init(
-        displayCapture: DisplayScreenshotService = DisplayScreenshotService(),
+        displayCapture: DisplayScreenshotService? = nil,
         embedder: TextSemanticEmbedder = .shared,
         maxImageDimension: Int = 900,
         maxIndexedLines: Int = 300,
         minimumRefreshInterval: TimeInterval = 3.0
     ) {
-        self.displayCapture = displayCapture
+        // Default arguments are evaluated at the caller, which may be outside MainActor even
+        // though this initializer is isolated. Construct the AppKit-backed capture service here
+        // so its lifetime starts on the actor that owns the indexer.
+        self.displayCapture = displayCapture ?? DisplayScreenshotService()
         self.embedder = embedder
         self.textExtractor = ScreenTextExtractor(
             maxImageDimension: maxImageDimension,

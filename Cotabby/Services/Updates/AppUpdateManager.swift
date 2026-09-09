@@ -1,9 +1,10 @@
+import AppKit
 import Foundation
 import Logging
 import Sparkle
 
 /// File overview:
-/// Owns Cotabby's Sparkle integration and keeps updater lifecycle out of SwiftUI views.
+/// Owns Tabfast's Sparkle integration and keeps updater lifecycle out of SwiftUI views.
 /// This is a classic service-layer boundary in the app's architecture: Sparkle is a side-effectful
 /// framework that talks to the network, persists updater preferences, and may present system UI.
 ///
@@ -90,6 +91,9 @@ final class AppUpdateManager {
             return
         }
 
+        // Tabfast is a menu-bar app, so it may not be active when a user requests an update check.
+        // Activate it first to ensure Sparkle's update window appears in front of the current app.
+        NSApp.activate(ignoringOtherApps: true)
         updaterController.checkForUpdates(nil)
     }
 
@@ -112,16 +116,19 @@ final class AppUpdateManager {
 
     private var hasUsableConfiguration: Bool {
         guard let feedURLString = configuredString(forInfoDictionaryKey: "SUFeedURL"),
-              URL(string: feedURLString) != nil
+              let feedURL = URL(string: feedURLString),
+              feedURL.scheme?.lowercased() == "https",
+              feedURL.host?.isEmpty == false
         else {
-            log("Missing or invalid SUFeedURL.")
+            log("SUFeedURL must be an absolute HTTPS URL.")
             return false
         }
 
         guard let publicKey = configuredString(forInfoDictionaryKey: "SUPublicEDKey"),
-              publicKey != Self.publicKeyPlaceholder
+              publicKey != Self.publicKeyPlaceholder,
+              Data(base64Encoded: publicKey)?.count == 32
         else {
-            log("SUPublicEDKey is missing or still using the placeholder value.")
+            log("SUPublicEDKey must be a 32-byte base64-encoded Ed25519 public key.")
             return false
         }
 

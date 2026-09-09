@@ -140,7 +140,6 @@ targetTemplates:
         # product-identity change into a risky rename of every Swift symbol.
         PRODUCT_MODULE_NAME: Cotabby
         REGISTER_APP_GROUPS: YES
-        SPARKLE_PUBLIC_ED_KEY: efJeZNfUISOs6npbxI2MLLe7sBB5tT/sVnTk9t/qBSY=
         STRING_CATALOG_GENERATE_SYMBOLS: YES
         SWIFT_APPROACHABLE_CONCURRENCY: YES
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor

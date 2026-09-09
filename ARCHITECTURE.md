@@ -360,8 +360,9 @@ SuggestionCoordinator just because that is where its symptom becomes visible.
 Development schemes launch with -cotabby-debug. That enables local privacy-sensitive diagnostics in
 addition to unified logging:
 
-- ~/Library/Logs/Cotabby/cotabby.jsonl: structured event stream.
-- ~/Library/Logs/Cotabby/llm-io.jsonl: full prompt/completion records.
+- `~/Library/Logs/Tabfast/cotabby.jsonl`: production structured event stream.
+- `~/Library/Logs/Tabfast/llm-io.jsonl`: production prompt/completion records. Development builds
+  use the corresponding `~/Library/Logs/Tabfast Dev/` directory.
 - ~/Desktop/cotabby-ax-dump.txt: most recent Chrome focus AX tree.
 - ~/Desktop/cotabby-debug-screenshots/: retained visual-context capture/OCR pairs.
 

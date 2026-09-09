@@ -60,7 +60,7 @@ nonisolated enum CotabbyDebugOptions {
 /// All loggers route through `OSLogHandler` so messages appear in Console.app with the
 /// subsystem as a filterable column. When the `-cotabby-debug` launch argument is set we
 /// additionally fan out to `FileLogHandler`, which writes JSONL to
-/// `~/Library/Logs/Cotabby/cotabby.jsonl` for AI-assisted debugging without copy-paste.
+/// `~/Library/Logs/<product-name>/cotabby.jsonl` for AI-assisted debugging without copy-paste.
 nonisolated enum CotabbyLogger {
     /// Reserved label that routes only to the dedicated LLM I/O sink, never to OSLog or the main
     /// JSONL file. Kept out of OSLog because full prompts/completions can be many KB per request
@@ -123,7 +123,7 @@ nonisolated enum CotabbyLogger {
     static let models = Logger(label: "com.tabfast.models")
     static let suggestion = Logger(label: "com.tabfast.suggestion")
     /// Full prompts and completions, one structured JSON record per generation. Writes to
-    /// `~/Library/Logs/Cotabby/llm-io.jsonl` only when `-cotabby-debug` is set.
+    /// `~/Library/Logs/<product-name>/llm-io.jsonl` only when `-cotabby-debug` is set.
     static let llmIO = Logger(label: llmIOLabel)
 }
 
@@ -136,7 +136,7 @@ struct OSLogHandler: LogHandler {
     private let osLogger: os.Logger
 
     /// Apple's convention: `subsystem` is the app-wide identifier (constant for all loggers),
-    /// `category` is the per-component label. This way Console.app can filter all Tabby output
+    /// `category` is the per-component label. This way Console.app can filter all Tabfast output
     /// with one subsystem while still distinguishing components by category.
     /// Use the built product's bundle identifier so production and development builds remain
     /// independently filterable in Console after the Tabfast identity split.

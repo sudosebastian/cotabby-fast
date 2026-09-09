@@ -29,13 +29,19 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<!-- Tabfast intentionally has no inherited Cotabby update feed. Add a Tabfast-owned Sparkle
-	     feed and public key together when the new project has a release channel. -->
+	<!-- The matching private key lives only in the deploy Mac's Keychain and
+	     ~/.macdeploy/secrets/Tabfast-sparkle-ed25519. Never commit it. -->
+	<key>SUFeedURL</key>
+	<string>https://sebastians-macbook-pro.tail76545e.ts.net/updates/Tabfast/stable/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>9Cmp0oDAX18a06djXRUsVG9c9fP/NvUJD3w4xqwXmrY=</string>
 	<key>SUAllowsAutomaticUpdates</key>
 	<false/>
 	<key>SUAutomaticallyUpdate</key>
 	<false/>
 	<key>SUEnableAutomaticChecks</key>
-	<false/>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 </dict>
 </plist>

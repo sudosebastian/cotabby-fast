@@ -64,7 +64,7 @@ You do not need a paid Apple Developer account to build or run Cotabby locally; 
 team can sign and launch it. The paid program is only needed to distribute notarized builds.
 
 For everyday local work, use the **Cotabby Dev** scheme rather than `Cotabby`. It builds a separate
-app identity (`com.jacobfu.tabby.dev`, its own icon, auto-update disabled), so the permissions you
+app identity (`com.jacobfu.tabfast.dev`, its own icon, auto-update disabled), so the permissions you
 grant your dev build never collide with a released copy of Cotabby you have installed, and your
 Accessibility grant survives rebuilds. See [Run](#run).
 
@@ -123,6 +123,7 @@ xcodebuild \
   -scheme Cotabby \
   -configuration Debug \
   -destination 'platform=macOS' \
+  -derivedDataPath build/DerivedData \
   CODE_SIGNING_ALLOWED=NO \
   build
 ```
@@ -131,13 +132,18 @@ xcodebuild \
 owner's signing certificate. Use the shared team or your gitignored local override when you need to
 launch the app locally.
 
+The repo-scoped DerivedData path keeps large package and module caches out of Xcode's global cache.
+SwiftPM stores binary-artifact paths absolutely, so a copied or relocated checkout may initially
+refer to its old location. `scripts/build_and_run.sh` detects and rebuilds that generated package
+state automatically.
+
 ## Run
 
 From Xcode:
 
 1. Select the **Cotabby Dev** scheme (see [Local Setup](#local-setup) for why).
 2. Choose your Mac as the run destination.
-3. Build and run. The dev build is named "Cotabby Dev" and has its own menu bar icon.
+3. Build and run. The dev build is named "Tabfast Dev" and has its own menu bar icon.
 4. Complete onboarding.
 5. Grant **Accessibility** and **Input Monitoring** to "Cotabby Dev" when prompted, and optionally
    **Screen Recording** for visual context. These map to the features in
@@ -145,14 +151,23 @@ From Xcode:
 6. Pick Apple Intelligence if available, or use the Open Source engine with a downloaded GGUF
    model.
 
+From Terminal, the signed build-and-run path is:
+
+```sh
+scripts/build_and_run.sh
+```
+
+The script builds with repo-scoped DerivedData, verifies the Apple Development signature, and
+stages the runnable app at `/Volumes/site06-vault/builds/Tabfast/Tabfast Dev.app` before launch.
+
 Because the dev build signs with your own stable team, macOS remembers these grants across
 rebuilds. If a permission reads as enabled but the app behaves as if it is not (common after
 switching signing identity, or when an earlier unsigned build left a stale entry), reset it and
 grant again:
 
 ```sh
-tccutil reset Accessibility com.jacobfu.tabby.dev
-tccutil reset ListenEvent com.jacobfu.tabby.dev
+tccutil reset Accessibility com.jacobfu.tabfast.dev
+tccutil reset ListenEvent com.jacobfu.tabfast.dev
 ```
 
 Then toggle the app back on in System Settings > Privacy & Security. Avoid ad-hoc "Sign to Run
@@ -171,6 +186,7 @@ xcodebuild test \
   -project Cotabby.xcodeproj \
   -scheme Cotabby \
   -destination 'platform=macOS' \
+  -derivedDataPath build/DerivedData \
   CODE_SIGNING_ALLOWED=NO
 ```
 

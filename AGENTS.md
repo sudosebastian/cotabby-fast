@@ -228,11 +228,13 @@ Console.app stream.
 
 **Log file locations** (only populated when `-cotabby-debug` is set):
 
-- `~/Library/Logs/Cotabby/cotabby.jsonl` — main event stream. One JSON object per line, with all
+- `~/Library/Logs/Tabfast/cotabby.jsonl` — production event stream. One JSON object per line, with all
   metadata flattened as top-level fields so it can be filtered with `jq`.
-- `~/Library/Logs/Cotabby/llm-io.jsonl` — full LLM prompts and completions, one record per
+- `~/Library/Logs/Tabfast/llm-io.jsonl` — production LLM prompts and completions, one record per
   generation. Shares `request_id` with the main log so a single suggestion can be joined across
   files.
+- `~/Library/Logs/Tabfast Dev/{cotabby,llm-io}.jsonl` — the same two streams for the development
+  product. Check this directory first when running the `Cotabby Dev` scheme.
 - `~/Desktop/cotabby-ax-dump.txt` — most recent Chrome AX tree snapshot. Overwritten on each
   Chrome focus change (debounced by focused-element identity).
 - Rotated previous logs: `*.jsonl.1` (one-step rotation when a file exceeds 10 MB).
@@ -242,24 +244,24 @@ line touching that request (coordinator state transitions, router selection, eng
 I/O capture). Pull a complete history of one suggestion:
 
 ```bash
-jq 'select(.request_id == "req_a3f9k2lq")' ~/Library/Logs/Cotabby/cotabby.jsonl
-jq 'select(.request_id == "req_a3f9k2lq")' ~/Library/Logs/Cotabby/llm-io.jsonl
+jq 'select(.request_id == "req_a3f9k2lq")' ~/Library/Logs/Tabfast/cotabby.jsonl
+jq 'select(.request_id == "req_a3f9k2lq")' ~/Library/Logs/Tabfast/llm-io.jsonl
 ```
 
 **Useful `jq` recipes:**
 
 ```bash
 # Recent errors across the app
-jq 'select(.level == "error")' ~/Library/Logs/Cotabby/cotabby.jsonl
+jq 'select(.level == "error")' ~/Library/Logs/Tabfast/cotabby.jsonl
 
 # Llama generations slower than 500 ms
-jq 'select(.engine == "llama" and .latency_ms > 500)' ~/Library/Logs/Cotabby/llm-io.jsonl
+jq 'select(.engine == "llama" and .latency_ms > 500)' ~/Library/Logs/Tabfast/llm-io.jsonl
 
 # Coordinator state transitions
-jq 'select(.category == "suggestion" and .stage != null)' ~/Library/Logs/Cotabby/cotabby.jsonl
+jq 'select(.category == "suggestion" and .stage != null)' ~/Library/Logs/Tabfast/cotabby.jsonl
 
 # Runtime model load/decode events
-jq 'select(.category == "runtime")' ~/Library/Logs/Cotabby/cotabby.jsonl
+jq 'select(.category == "runtime")' ~/Library/Logs/Tabfast/cotabby.jsonl
 ```
 
 **Symptom → category map:**
@@ -275,8 +277,8 @@ jq 'select(.category == "runtime")' ~/Library/Logs/Cotabby/cotabby.jsonl
 **Console.app fallback** (when `-cotabby-debug` wasn't set):
 
 ```bash
-log show --predicate 'subsystem == "com.cotabby.app"' --last 10m
-log stream --predicate 'subsystem == "com.cotabby.app"' --level debug
+log show --predicate 'subsystem == "com.jacobfu.tabfast"' --last 10m
+log stream --predicate 'subsystem == "com.jacobfu.tabfast"' --level debug
 ```
 
 **Rule of thumb.** When a user reports a bug, first `tail` / `jq` the relevant file with the

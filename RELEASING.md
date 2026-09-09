@@ -1,255 +1,105 @@
-# Releasing Cotabby (Sparkle)
+# Releasing Tabfast
 
-Short, practical guide to signing + releasing updates.
+Tabfast uses the same two-stage release setup as the other local macOS projects:
 
----
+1. Apple Developer ID signing makes the app acceptable to macOS.
+2. Sparkle Ed25519 signing lets installed copies verify an update before installing it.
 
-## Mental Model (keep this)
+These are separate trust systems. Never substitute one for the other, and never commit the Sparkle
+private key.
 
-Two separate systems:
+## Active update channel
 
-1. **Apple signing (codesign + notarization)**
-   → lets macOS run your app
+- Feed: `https://sebastians-macbook-pro.tail76545e.ts.net/updates/Tabfast/stable/appcast.xml`
+- Public key: committed as `SUPublicEDKey` in `CotabbyInfo.plist`
+- Private key: `~/.macdeploy/secrets/Tabfast-sparkle-ed25519` on the deploy Mac only
+- Mac Deploy config: `~/.macdeploy/config/apps/Tabfast.yaml` on the deploy Mac only
+- Local shared builds: `/Volumes/site06-vault/builds/Tabfast`
 
-2. **Sparkle signing (Ed25519)**
-   → lets your app trust updates
+The production target checks the stable feed every 24 hours and exposes a manual **Check for
+Updates** action. The `Cotabby Dev` target deliberately compiles the updater out because it has a
+separate bundle identifier and TCC permission identity; a production update must not replace it.
 
-Do not mix them.
+## Local Developer ID build
 
----
-
-## Current Config
-
-- Feed: https://updates.cotabby.app/appcast.xml
-- Public key (`SUPublicEDKey`):
-  `efJeZNfUISOs6npbxI2MLLe7sBB5tT/sVnTk9t/qBSY=`
-
-Private key = secret. Never commit it.
-
----
-
-## One-Time Setup
-
-### Make Sparkle commands easy
+Create the production archive, export it with Developer ID, copy it to the shared build location,
+and create versioned plus `Tabfast.zip` archives:
 
 ```sh
-mkdir -p ~/bin
-
-ln -sf "$(find ~/Library/Developer/Xcode/DerivedData -name generate_keys -type f | head -n 1)" ~/bin/sparkle-generate-keys
-ln -sf "$(find ~/Library/Developer/Xcode/DerivedData -name sign_update -type f | head -n 1)" ~/bin/sparkle-sign-update
-ln -sf "$(find ~/Library/Developer/Xcode/DerivedData -name generate_appcast -type f | head -n 1)" ~/bin/sparkle-generate-appcast
-
-echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
+make share
 ```
 
-Check:
-```sh
-which sparkle-generate-keys
-```
-
----
-
-## Sparkle Key
-
-### Generate (once)
-```sh
-sparkle-generate-keys
-```
-
-### Print public key
-```sh
-sparkle-generate-keys -p
-```
-
-Must match `SUPublicEDKey`.
-
-### Backup private key
-```sh
-sparkle-generate-keys -x ~/secure/Cotabby-key.txt
-```
-
-### Import on another machine
-```sh
-sparkle-generate-keys -f ~/secure/Cotabby-key.txt
-```
-
----
-
-## Release Flow (every release)
-
-### 1. Sign app (Apple)
-```sh
-codesign --force --deep --options runtime \
---sign "Developer ID Application: Jacob Fu (G946M8K23B)" \
-./Cotabby.app
-```
-
-### 2. Notarize
-```sh
-ditto -c -k --keepParent ./Cotabby.app Cotabby.zip
-xcrun notarytool submit Cotabby.zip --keychain-profile "AC_PASSWORD" --wait
-xcrun stapler staple ./Cotabby.app
-```
-
----
-
-### 3. Create the styled DMG
-
-The release pipeline now builds a styled installer DMG through:
+Validate an existing shared build without rebuilding:
 
 ```sh
-python3 -m pip install "dmgbuild[badge_icons]==1.6.7"
-python3 scripts/build_release_dmg.py \
-  --app-path /path/to/Cotabby.app \
-  --output-path /path/to/Cotabby.dmg \
-  --background-path assets/release/dmg_background.png \
-  --background-2x-path assets/release/dmg_background@2x.png \
-  --volume-name Cotabby
+make verify-share
 ```
 
-What this does:
-- packages `Cotabby.app` with an `Applications` shortcut
-- applies the committed background art from `assets/release/dmg_background.png`
-- locks the icon layout for the drag-to-Applications flow
-- reuses the app bundle icon as a best-effort mounted-volume badge when available
+Open a freshly rebuilt shared copy:
 
----
-
-### 4. Sign update (Sparkle)
 ```sh
-sparkle-sign-update /path/to/Cotabby.dmg
+make open
 ```
 
----
+The share script rejects Apple Development and ad-hoc signatures. It also checks the embedded
+Sparkle framework, feed metadata, development-only entitlements, and the ZIP after a clean
+round-trip extraction.
 
-### 5. Generate appcast
+## Publish a Sparkle release
+
+Mac Deploy builds from a clean checkout of `origin/main`, not from the current working tree. Commit
+and push the intended release first, then run:
+
 ```sh
-python3 scripts/generate_appcast.py \
-  --release-version 1.0.0 \
-  --build-number 100 \
-  --archive /path/to/Cotabby.dmg \
-  --output build/appcast.xml \
-  --ed-key-file ~/secure/Cotabby-key.txt
+make deploy-sparkle
 ```
 
-On your Mac, `--ed-key-file` is optional if the key is already in Keychain.
-In GitHub Actions, we pass the key file explicitly from the `SPARKLE_ED25519_PRIVATE_KEY` secret.
+The equivalent direct command is:
 
----
-
-## GitHub Actions Release
-
-Workflow:
-`.github/workflows/release.yml`
-
-Trigger:
-- Push a tag like `v0.0.2-beta` or `v1.0.0`
-- Or run manually with `workflow_dispatch` for validation
-
-### Tag naming and pre-release behavior
-
-Tags with a hyphen suffix (e.g., `v0.0.1-beta`, `v1.0.0-rc1`) are automatically
-marked as **Pre-release** on the GitHub Releases page. This means they won't
-become the "Latest" release.
-
-- **Beta/RC release**: `git tag v0.0.2-beta && git push origin v0.0.2-beta`
-- **Stable release**: `git tag v1.0.0 && git push origin v1.0.0`
-
-To promote a pre-release to Latest without re-running the pipeline:
 ```sh
-gh release edit v0.0.1-beta --prerelease=false --latest
+~/.macdeploy/venv/bin/python ~/.macdeploy/bin/macdeploy.py deploy Tabfast --channel stable
 ```
 
-To re-release the same tag on a newer commit (e.g., hotfix):
+Mac Deploy checks out the configured branch, regenerates the Xcode project, creates and exports a
+Developer ID archive, verifies its signature, creates a ZIP, signs the appcast with the deploy-only
+key, and publishes the release under `~/.macdeploy/releases/Tabfast/`. The Tailnet web server exposes
+that tree at the feed URL above.
+
+No deployment occurs as part of an ordinary build or `make share`.
+
+## Versioning
+
+Set `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, regenerate the project, and
+commit both files before deploying. Mac Deploy refuses to overwrite an artifact with the same
+marketing version, so version bumps are required for every release.
+
+## Key recovery and rotation
+
+The public key in `CotabbyInfo.plist` must always match the private key used by Mac Deploy. To inspect
+the Tabfast public key stored in Keychain:
+
 ```sh
-gh release delete v0.0.1-beta --yes            # delete the GitHub Release
-git push origin :refs/tags/v0.0.1-beta          # delete remote tag
-git tag -f v0.0.1-beta                          # re-tag at current HEAD
-git push origin v0.0.1-beta                     # push triggers pipeline
+~/.macdeploy/bin/generate_keys --account Tabfast -p
 ```
 
-Required repo secrets:
-- `APPLE_ID`
-- `APPLE_TEAM_ID`
-- `APPLE_APP_SPECIFIC_PASSWORD`
-- `DEVELOPER_ID_APPLICATION_CERT`
-- `DEVELOPER_ID_CERT_PASSWORD`
-- `SPARKLE_ED25519_PRIVATE_KEY`
+To restore the Keychain entry from the deploy-only backup:
 
-What CI does:
-1. Imports the Developer ID certificate into a temporary keychain.
-2. Installs the pinned `dmgbuild[badge_icons]` dependency.
-3. Archives a Release build.
-4. Packages a styled `Cotabby.dmg` with `scripts/build_release_dmg.py`.
-5. Sends the DMG to Apple notarization.
-6. Staples and validates the notarization ticket.
-7. Verifies the Sparkle private key matches `SUPublicEDKey`.
-8. Signs the final DMG with Sparkle.
-9. Creates a GitHub Release with `Cotabby.dmg`.
-10. Publishes `appcast.xml` to GitHub Pages last.
-
-Pages output:
-- `/appcast.xml`
-
-The `/appcast.xml` path matches the current feed URL (`https://updates.cotabby.app/appcast.xml`).
-
----
-
-## Sanity Checks
-
-Check Apple signing:
 ```sh
-spctl -a -t exec -vv ./Cotabby.app
+~/.macdeploy/bin/generate_keys --account Tabfast \
+  -f ~/.macdeploy/secrets/Tabfast-sparkle-ed25519
 ```
 
-Check Sparkle signature:
-```sh
-sparkle-sign-update /path/to/Cotabby.dmg
-```
-
-Signature must match appcast.
-
-Check installer layout locally:
-```sh
-hdiutil attach /path/to/Cotabby.dmg
-```
-
-Verify the mounted image opens in icon view, shows the committed background
-art, places `Cotabby.app` above the arrows, and places the `Applications` shortcut
-inside the dashed drop target. The mounted volume badge is best-effort; do not
-fail a release if the window layout is correct but Finder falls back to the
-default disk icon.
-
----
-
-## Rules (important)
-
-- Never lose Sparkle private key → breaks updates
-- Never rotate key casually → old installs will reject updates
-- Never commit private key
-- Always sign AFTER final DMG is built (no changes after)
-- Always publish appcast AFTER the GitHub Release asset exists
-
----
+Do not rotate the key casually. Existing installations accept updates signed by the public key
+embedded in their copy of the app, so an unplanned rotation strands those installations.
 
 ## Rollback
 
-Sparkle follows the appcast, not the GitHub Releases page.
+Sparkle follows the appcast rather than a GitHub release page. To point the stable channel back to a
+previously retained version:
 
-To rollback:
-1. Find the previous successful release run.
-2. Restore that run's `appcast.xml`.
-3. Redeploy it to GitHub Pages.
-4. Leave the bad GitHub Release alone unless there is a security reason to remove it.
+```sh
+~/.macdeploy/venv/bin/python ~/.macdeploy/bin/macdeploy.py \
+  rollback Tabfast <version> --channel stable
+```
 
----
-
-## If something breaks
-
-Common issues:
-- Wrong Sparkle key → updates rejected
-- DMG changed after signing → signature invalid
-- Missing notarization → macOS blocks app
-
-Fix those first.
+Keep the bad artifact for diagnosis unless there is a security reason to remove it.
